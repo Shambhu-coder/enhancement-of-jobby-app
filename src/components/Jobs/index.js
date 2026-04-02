@@ -102,17 +102,118 @@ class Jobs extends Component {
     return jobsDetails.filter(job => selectedLocations.includes(job.location))
   }
 
-  renderJobsDetails = () => {
-    const {jobsApiStatus} = this.state
-    switch (jobsApiStatus) {
+  getProfileDetails = async () => {
+    this.setState({profileDetailsStatus: apiStatusCons.inProgress})
+    const jwtToken = Cookies.get('jwt_token')
+    const url = 'https://apis.ccbp.in/profile'
+    const options = {
+      headers: {Authorization: `Bearer ${jwtToken}`},
+      method: 'GET',
+    }
+    const response = await fetch(url, options)
+    if (response.ok) {
+      const data = await response.json()
+      const profileDetailsRes = data.profile_details
+      const profileDetails = {
+        name: profileDetailsRes.name,
+        profileImageUrl: profileDetailsRes.profile_image_url,
+        shortBio: profileDetailsRes.short_bio,
+      }
+      this.setState({profileDetails, profileDetailsStatus: apiStatusCons.success})
+    } else {
+      this.setState({profileDetailsStatus: apiStatusCons.failure})
+    }
+  }
+
+  onChangeEmployment = event => {
+    this.setState(prevState => {
+      const isIncluded = prevState.typeOfEmployments.includes(event.target.value)
+      if (isIncluded) {
+        return {
+          typeOfEmployments: prevState.typeOfEmployments.filter(
+            each => each !== event.target.value,
+          ),
+        }
+      }
+      return {
+        typeOfEmployments: [...prevState.typeOfEmployments, event.target.value],
+      }
+    }, this.getJobs)
+  }
+
+  onChangeSalaryRange = event => {
+    this.setState({salaryRange: event.target.value}, this.getJobs)
+  }
+
+  onChangeLocation = event => {
+    const {value} = event.target
+    this.setState(prevState => {
+      const isIncluded = prevState.selectedLocations.includes(value)
+      if (isIncluded) {
+        return {
+          selectedLocations: prevState.selectedLocations.filter(
+            loc => loc !== value,
+          ),
+        }
+      }
+      return {selectedLocations: [...prevState.selectedLocations, value]}
+    })
+  }
+
+  onChangeSearchInput = event => {
+    this.setState({searchInput: event.target.value})
+  }
+
+  onClickSearchButton = () => {
+    const {searchInput} = this.state
+    this.setState({searchValue: searchInput}, this.getJobs)
+  }
+
+  onKeyDownSearch = event => {
+    if (event.key === 'Enter') {
+      const {searchInput} = this.state
+      this.setState({searchValue: searchInput}, this.getJobs)
+    }
+  }
+
+  renderLoader = () => (
+    <div className="loader-container" data-testid="loader">
+      <Loader type="ThreeDots" color="#ffffff" height="50" width="50" />
+    </div>
+  )
+
+  renderProfileDetailsSuccessView = () => {
+    const {profileDetails} = this.state
+    const {name, profileImageUrl, shortBio} = profileDetails
+    return (
+      <div className="profile-details-container">
+        <img src={profileImageUrl} alt="profile" className="profile-img" />
+        <h1 className="profile-name">{name}</h1>
+        <p className="short-bio">{shortBio}</p>
+      </div>
+    )
+  }
+
+  renderProfileDetailsFailureView = () => {
+    const onClickRetry = () => this.getProfileDetails()
+    return (
+      <div className="profile-details-failure-view">
+        <button className="retry-button" type="button" onClick={onClickRetry}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+
+  renderProfileDetails = () => {
+    const {profileDetailsStatus} = this.state
+    switch (profileDetailsStatus) {
       case apiStatusCons.success:
-        return this.renderJobsDetailsSuccessView()
-      case apiStatusCons.noJobs:
-        return this.renderNoJobs()
+        return this.renderProfileDetailsSuccessView()
       case apiStatusCons.inProgress:
         return this.renderLoader()
       case apiStatusCons.failure:
-        return this.renderJobsFailureView()
+        return this.renderProfileDetailsFailureView()
       default:
         return null
     }
@@ -140,7 +241,7 @@ class Jobs extends Component {
       <ul className="job-details-container">
         {filteredJobs.map(each => (
           <li className="job-item-container" key={each.id}>
-            <Link to={`jobs/${each.id}`} className="job-link-item">
+            <Link to={`/jobs/${each.id}`} className="job-link-item">
               <div className="job-item-header">
                 <img
                   src={each.companyLogoUrl}
@@ -178,116 +279,151 @@ class Jobs extends Component {
     )
   }
 
-  renderJobsFailureView = () => {
-    const onClickJobsRetry = () => this.getJobs()
-    return (
-      <div className="jobs-failure-container">
-        <img
-          src="https://assets.ccbp.in/frontend/react-js/failure-img.png"
-          className="jobs-failure-img"
-          alt="failure view"
-        />
-        <h1 className="jobs-failure-heading">Oops! Something Went Wrong</h1>
-        <p className="jobs-failure-description">
-          We cannot seem to find the page you are looking for.
-        </p>
-        <button className="retry-button" type="button" onClick={onClickJobsRetry}>
-          Retry
-        </button>
-      </div>
-    )
-  }
+  renderJobsFailureView = () => (
+    <div className="jobs-failure-container">
+      <img
+        src="https://assets.ccbp.in/frontend/react-js/failure-img.png"
+        className="jobs-failure-img"
+        alt="failure view"
+      />
+      <h1 className="jobs-failure-heading">Oops! Something Went Wrong</h1>
+      <p className="jobs-failure-description">
+        We cannot seem to find the page you are looking for.
+      </p>
+      <button
+        className="retry-button"
+        type="button"
+        onClick={this.getJobs}
+      >
+        Retry
+      </button>
+    </div>
+  )
 
-  getProfileDetails = async () => {
-    this.setState({profileDetailsStatus: apiStatusCons.inProgress})
-    const jwtToken = Cookies.get('jwt_token')
-    const url = 'https://apis.ccbp.in/profile'
-    const options = {
-      headers: {Authorization: `Bearer ${jwtToken}`},
-      method: 'GET',
-    }
-    const response = await fetch(url, options)
-    if (response.ok) {
-      const data = await response.json()
-      const profileDetailsRes = data.profile_details
-      const profileDetails = {
-        name: profileDetailsRes.name,
-        profileImageUrl: profileDetailsRes.profile_image_url,
-        shortBio: profileDetailsRes.short_bio,
-      }
-      this.setState({profileDetails, profileDetailsStatus: apiStatusCons.success})
-    } else {
-      this.setState({profileDetailsStatus: apiStatusCons.failure})
-    }
-  }
-
-  renderProfileDetailsSuccessView = () => {
-    const {profileDetails} = this.state
-    const {name, profileImageUrl, shortBio} = profileDetails
-    return (
-      <div className="profile-details-container">
-        <img src={profileImageUrl} alt="profile" className="profile-img" />
-        <h1 className="profile-name">{name}</h1>
-        <p className="short-bio">{shortBio}</p>
-      </div>
-    )
-  }
-
-  renderProfileDetails = () => {
-    const {profileDetailsStatus} = this.state
-    switch (profileDetailsStatus) {
+  renderJobsDetails = () => {
+    const {jobsApiStatus} = this.state
+    switch (jobsApiStatus) {
       case apiStatusCons.success:
-        return this.renderProfileDetailsSuccessView()
+        return this.renderJobsDetailsSuccessView()
+      case apiStatusCons.noJobs:
+        return this.renderNoJobs()
       case apiStatusCons.inProgress:
         return this.renderLoader()
       case apiStatusCons.failure:
-        return this.renderProfileDetailsFailureView()
+        return this.renderJobsFailureView()
       default:
         return null
     }
   }
 
-  renderLoader = () => (
-    <div className="loader-container" data-testid="loader">
-      <Loader type="ThreeDots" color="#ffffff" height="50" width="50" />
-    </div>
-  )
-
-  renderProfileDetailsFailureView = () => {
-    const onClickRetry = () => {this.setState(this.getProfileDetails)}
+  renderFilterDetails = () => {
+    const {typeOfEmployments, salaryRange, selectedLocations} = this.state
     return (
-      <div className="profile-details-failure-view">
-        <button className="retry-button" type="button" onClick={onClickRetry}>
-          Retry
-        </button>
+      <div className="filter-details-container">
+        {this.renderProfileDetails()}
+        <hr className="filter-hr" />
+        <h1 className="filter-heading">Type of Employment</h1>
+        <ul className="employment-type-list">
+          {employmentTypesList.map(each => (
+            <li className="employment-type-item" key={each.employmentTypeId}>
+              <input
+                type="checkbox"
+                id={each.employmentTypeId}
+                value={each.employmentTypeId}
+                className="checkbox-input"
+                onChange={this.onChangeEmployment}
+                checked={typeOfEmployments.includes(each.employmentTypeId)}
+              />
+              <label
+                htmlFor={each.employmentTypeId}
+                className="checkbox-label"
+              >
+                {each.label}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <hr className="filter-hr" />
+        <h1 className="filter-heading">Salary Range</h1>
+        <ul className="salary-range-list">
+          {salaryRangesList.map(each => (
+            <li className="salary-range-item" key={each.salaryRangeId}>
+              <input
+                type="radio"
+                id={each.salaryRangeId}
+                name="salaryRange"
+                value={each.salaryRangeId}
+                className="radio-input"
+                onChange={this.onChangeSalaryRange}
+                checked={salaryRange === each.salaryRangeId}
+              />
+              <label htmlFor={each.salaryRangeId} className="radio-label">
+                {each.label}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <hr className="filter-hr" />
+        <h1 className="filter-heading">Location</h1>
+        <ul className="location-filter-list">
+          {locationsList.map(each => (
+            <li className="location-filter-item" key={each.locationId}>
+              <input
+                type="checkbox"
+                id={each.locationId}
+                value={each.locationId}
+                className="checkbox-input"
+                onChange={this.onChangeLocation}
+                checked={selectedLocations.includes(each.locationId)}
+              />
+              <label htmlFor={each.locationId} className="checkbox-label">
+                {each.label}
+              </label>
+            </li>
+          ))}
+        </ul>
       </div>
     )
   }
 
-  onChangeEmployment = event => {
-    this.setState(prevState => {
-      const isIncluded = prevState.typeOfEmployments.includes(event.target.value)
-      if (isIncluded) {
-        return {typeOfEmployments: prevState.typeOfEmployments.filter(each => each !== event.target.value)}
-      }
-      return {typeOfEmployments: [...prevState.typeOfEmployments, event.target.value]}
-    }, this.getJobs)
-  }
+  render() {
+    const jwtToken = Cookies.get('jwt_token')
+    if (jwtToken === undefined) {
+      return <Redirect to="/login" />
+    }
 
-  onChangeSalaryRange = event => {
-    this.setState({salaryRange: event.target.value}, this.getJobs)
-  }
+    const {searchInput} = this.state
 
-  onChangeLocation = event => {
-    const {value} = event.target
-    this.setState(prevState => {
-      const isIncluded = prevState.selectedLocations.includes(value)
-      if (isIncluded) {
-        return {selectedLocations: prevState.selectedLocations.filter(loc => loc !== value)}
-      }
-      return {selectedLocations: [...prevState.selectedLocations, value]}
-    })
+    return (
+      <div className="jobs-container">
+        <Header />
+        <div className="jobs-content">
+          <div className="filter-sidebar">{this.renderFilterDetails()}</div>
+          <div className="jobs-main-content">
+            <div className="search-container">
+              <input
+                type="search"
+                className="search-input"
+                placeholder="Search"
+                value={searchInput}
+                onChange={this.onChangeSearchInput}
+                onKeyDown={this.onKeyDownSearch}
+              />
+              <button
+                type="button"
+                data-testid="searchButton"
+                className="search-button"
+                onClick={this.onClickSearchButton}
+              >
+                <BsSearch className="search-icon" />
+              </button>
+            </div>
+            {this.renderJobsDetails()}
+          </div>
+        </div>
+      </div>
+    )
   }
+}
 
-  renderFilterDetails = () => {
-    const {typeOfEmployments, salaryRange, selectedL
+export default withRouter(Jobs)

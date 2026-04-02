@@ -28,15 +28,10 @@ class JobItemDetails extends Component {
     const {params} = match
     const {id} = params
 
-    console.log(id)
-
     const jwtToken = Cookies.get('jwt_token')
-
     const url = `https://apis.ccbp.in/jobs/${id}`
     const options = {
-      headers: {
-        Authorization: `Bearer ${jwtToken}`,
-      },
+      headers: {Authorization: `Bearer ${jwtToken}`},
       method: 'GET',
     }
 
@@ -82,8 +77,6 @@ class JobItemDetails extends Component {
         title: each.title,
       }))
 
-      console.log(updatedJobDetails)
-      console.log(updatedSimilarJobs)
       this.setState({
         jobDetails: updatedJobDetails,
         similarJobs: updatedSimilarJobs,
@@ -94,19 +87,11 @@ class JobItemDetails extends Component {
     }
   }
 
-  renderAll = () => {
-    const {apiStatus} = this.state
-    switch (apiStatus) {
-      case apiStatusCons.success:
-        return this.renderJobItemDetailsSuccessView()
-      case apiStatusCons.inProgress:
-        return this.renderLoaderView()
-      case apiStatusCons.failure:
-        return this.renderJoItemDetailsFailureView()
-      default:
-        return null
-    }
-  }
+  renderLoaderView = () => (
+    <div className="loader-container1" data-testid="loader">
+      <Loader type="ThreeDots" color="#ffffff" height="50" width="50" />
+    </div>
+  )
 
   renderJobItemDetailsSuccessView = () => {
     const {jobDetails, similarJobs} = this.state
@@ -232,11 +217,19 @@ class JobItemDetails extends Component {
     </div>
   )
 
-  renderLoaderView = () => (
-    <div className="loader-container1" data-testid="loader">
-      <Loader type="ThreeDots" color="#ffffff" height="50" width="50" />
-    </div>
-  )
+  renderAll = () => {
+    const {apiStatus} = this.state
+    switch (apiStatus) {
+      case apiStatusCons.success:
+        return this.renderJobItemDetailsSuccessView()
+      case apiStatusCons.inProgress:
+        return this.renderLoaderView()
+      case apiStatusCons.failure:
+        return this.renderJoItemDetailsFailureView()
+      default:
+        return null
+    }
+  }
 
   render() {
     const jwtToken = Cookies.get('jwt_token')
