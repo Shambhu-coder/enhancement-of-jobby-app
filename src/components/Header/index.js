@@ -12,29 +12,23 @@ class Header extends Component {
 
   render() {
     return (
-      <div className="header-container">
+      <nav className="header-container">
         <Link to="/">
-          <button type="button" className="logo-button">
-            <img
-              src="https://assets.ccbp.in/frontend/react-js/logo-img.png"
-              alt="website logo"
-              className="website-logo-header"
-            />
-          </button>
+          <img
+            src="https://assets.ccbp.in/frontend/react-js/logo-img.png"
+            alt="website logo"
+            className="website-logo-header"
+          />
         </Link>
         <ul className="nav-links">
           <li>
-            <Link to="/">
-              <button type="button" className="nav-buttons">
-                Home
-              </button>
+            <Link to="/" className="nav-link-item">
+              Home
             </Link>
           </li>
           <li>
-            <Link to="/jobs">
-              <button type="button" className="nav-buttons">
-                Jobs
-              </button>
+            <Link to="/jobs" className="nav-link-item">
+              Jobs
             </Link>
           </li>
           <li>
@@ -47,7 +41,7 @@ class Header extends Component {
             </button>
           </li>
         </ul>
-      </div>
+      </nav>
     )
   }
 }
